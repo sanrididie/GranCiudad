@@ -244,11 +244,15 @@ var STATIONS=[
 ];
 var stationIdx=0,radioAudio=null,radioPlaying=false;
 try{stationIdx=parseInt(localStorage.getItem("granciudad:station")||"0",10)||0}catch(e){}
+if(window.GC_EXTRA_STATIONS){
+  window.GC_EXTRA_STATIONS.forEach(function(st){STATIONS.push(st)});
+}
 function playStation(){
   var st=STATIONS[stationIdx%STATIONS.length];
   if(radioAudio){radioAudio.pause();radioAudio=null}
-  if(!window.GC_MUSIC||!window.GC_MUSIC[st.id])return;
-  radioAudio=new Audio(window.GC_MUSIC[st.id]);
+  var src=st.file||(window.GC_MUSIC&&window.GC_MUSIC[st.id]);
+  if(!src)return;
+  radioAudio=new Audio(src);
   radioAudio.loop=true;radioAudio.volume=soundOn?0.55:0;
   radioAudio.play().catch(function(){});
   radioPlaying=true;
