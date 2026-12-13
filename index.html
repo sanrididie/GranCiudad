@@ -2203,7 +2203,7 @@ function frame(now){
       c.z=Math.max(-lim,Math.min(lim,c.z));
       c.mesh.position.set(c.x,c.y||0,c.z);
       c.mesh.rotation.y=c.yaw;
-      player.x=c.x;player.z=c.z;
+      player.x=c.x;player.z=c.z;player.y=c.y||0;
       if(c.fuel===undefined)c.fuel=100;
       c.fuel=Math.max(0,c.fuel-Math.abs(c.speed)*dt*.055);
       if(c.fuel<=0){c.speed*=.985;
@@ -2789,7 +2789,10 @@ function frame(now){
   }
   // Cámara
   var target=inCar?inCar:player;
-  var dist=inCar?13.5:9.5;
+  var flying=inCar&&(inCar.type==="jet"||inCar.type==="avion"||
+    inCar.type==="helicoptero");
+  var dist=flying?19:inCar?13.5:9.5;
+  var targetY=(target.y||0);
   if(inCar&&Math.abs(inCar.speed)>4){
     var wantYaw=inCar.yaw+Math.PI;
     var dy=((wantYaw-camYaw+Math.PI*3)%(Math.PI*2))-Math.PI;
@@ -2797,9 +2800,9 @@ function frame(now){
   }
   var cx=target.x+Math.sin(camYaw)*Math.cos(camPitch)*dist;
   var cz=target.z+Math.cos(camYaw)*Math.cos(camPitch)*dist;
-  var cy=2.2+Math.sin(camPitch)*dist;
-  camera.position.set(cx,cy,cz);
-  camera.lookAt(target.x,2.1,target.z);
+  var cy=targetY+2.6+Math.sin(camPitch)*dist;
+  camera.position.set(cx,Math.max(1.6,cy),cz);
+  camera.lookAt(target.x,targetY+2.2,target.z);
   sun.position.set(target.x+90,140,target.z+60);
   sun.target.position.set(target.x,0,target.z);
   renderer.render(scene,camera);
