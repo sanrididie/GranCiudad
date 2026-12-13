@@ -6,8 +6,9 @@
 <title>Gran Ciudad: Santiago</title>
 <style>
 *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent;user-select:none}
-html,body{width:100%;height:100%;overflow:hidden;background:#87bfe8;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
-#game{position:fixed;inset:0}
+html,body{width:100%;height:100%;overflow:hidden;touch-action:none;overscroll-behavior:none;background:#87bfe8;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+#game{position:fixed;inset:0;touch-action:none}
+#game canvas{touch-action:none}
 canvas{display:block}
 #menu{position:fixed;inset:0;z-index:20;display:flex;flex-direction:column;align-items:center;justify-content:center;background:linear-gradient(180deg,rgba(20,30,60,.25),rgba(0,0,0,.55));color:#fff;text-align:center;padding:20px}
 #menu h1{font-size:clamp(38px,10vw,84px);font-weight:900;letter-spacing:1px;text-shadow:0 4px 0 #123,0 8px 24px rgba(0,0,0,.6);line-height:.95}
@@ -91,6 +92,7 @@ radial-gradient(ellipse at center,transparent 56%,rgba(8,10,28,.42) 100%)}
   <div id="joy"><div id="stick"></div></div>
   <div class="btns">
     <button class="abtn" id="btnAction">🚗<br>ENTRAR</button>
+    <button class="abtn" id="btnMusic">📻<br>MÚSICA</button>
     <button class="abtn" id="btnWeapon">🔫<br>PISTOLA</button>
     <button class="abtn" id="btnShoot">💥<br>DISPARAR</button>
     <button class="abtn" id="btnJump">⬆️<br>SALTAR</button>
@@ -257,8 +259,9 @@ function playStation(){
   radioAudio.play().catch(function(){});
   radioPlaying=true;
 }
+var radioOnFoot=false;
 function updateRadio(){
-  if(inCar&&soundOn){
+  if((inCar||radioOnFoot)&&soundOn){
     if(!radioPlaying)playStation();
     else if(radioAudio&&radioAudio.paused)radioAudio.play().catch(function(){});
   }else if(radioPlaying){
@@ -1276,7 +1279,9 @@ addEventListener("pointerup",function(e){
     stick.style.left="31px";stick.style.top="31px"}
 });
 var dragId=null,lastX=0,lastY=0;
-renderer.domElement.addEventListener("pointerdown",function(e){
+addEventListener("pointerdown",function(e){
+  if(!playing)return;
+  if(e.target.closest&&e.target.closest("button,#joy,#garagePanel,select,input"))return;
   dragId=e.pointerId;lastX=e.clientX;lastY=e.clientY;
 });
 addEventListener("pointermove",function(e){
@@ -1286,6 +1291,7 @@ addEventListener("pointermove",function(e){
   lastX=e.clientX;lastY=e.clientY;
 });
 addEventListener("pointerup",function(e){if(e.pointerId===dragId)dragId=null});
+addEventListener("pointercancel",function(e){if(e.pointerId===dragId)dragId=null});
 var btnGas=false,btnBrake=false;
 function bindHold(id,on,off){
   var el=$(id);
@@ -1451,6 +1457,10 @@ function refreshWeapon(){
   $("weaponHud").textContent=w.name+" · "+
     (w.ammo===Infinity?"∞":w.ammo)+(armor>0?" · 🛡️"+armor:"");
 }
+$("btnMusic").addEventListener("click",function(){
+  initAudio();nextStation();
+  radioOnFoot=true;playStation();
+});
 $("btnWeapon").addEventListener("click",function(){
   if(inCar){nextStation();return}
   weaponIdx=(weaponIdx+1)%WEAPONS.length;
