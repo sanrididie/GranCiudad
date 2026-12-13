@@ -336,10 +336,10 @@ function updateAudio(dt){
 var scene=new THREE.Scene();
 scene.background=new THREE.Color(0x87bfe8);
 scene.fog=new THREE.Fog(0x9fc8ea,90,340);
-var camera=new THREE.PerspectiveCamera(62,innerWidth/innerHeight,.1,600);
+var camera=new THREE.PerspectiveCamera(62,innerWidth/innerHeight,.1,460);
 var renderer=new THREE.WebGLRenderer({antialias:true,powerPreference:"high-performance"});
 renderer.setSize(innerWidth,innerHeight);
-renderer.setPixelRatio(Math.min(devicePixelRatio,1.35));
+renderer.setPixelRatio(Math.min(devicePixelRatio,1.05));
 renderer.shadowMap.enabled=true;
 renderer.shadowMap.type=THREE.PCFSoftShadowMap;
 renderer.outputEncoding=THREE.sRGBEncoding;
@@ -352,7 +352,7 @@ addEventListener("resize",function(){
 });
 var sun=new THREE.DirectionalLight(0xffe8c4,1.35);
 sun.position.set(90,140,60);sun.castShadow=true;
-sun.shadow.mapSize.set(2048,2048);sun.shadow.bias=-0.0004;sun.shadow.radius=3;
+sun.shadow.mapSize.set(1024,1024);sun.shadow.bias=-0.0004;sun.shadow.radius=3;
 sun.shadow.camera.left=-90;sun.shadow.camera.right=90;
 sun.shadow.camera.top=90;sun.shadow.camera.bottom=-90;
 scene.add(sun);scene.add(sun.target);
@@ -2145,14 +2145,26 @@ function frame(now){
       if(keys["s"])accel=-.7;
       c.speed+=accel*(17+carUp(c).motor*6)*typeBoost*
       (1-Math.min(.55,(c.mesh.userData.damage||0)/160))*dt;
-      if(btnBrake||keys[" "])c.speed-=Math.sign(c.speed)*Math.min(Math.abs(c.speed),34*dt);
+      if((btnBrake||keys[" "])&&c.type!=="avion"&&c.type!=="jet"&&c.type!=="helicoptero")c.speed-=Math.sign(c.speed)*Math.min(Math.abs(c.speed),34*dt);
       c.speed-=c.speed*.55*dt;
       c.speed=Math.max(-14,Math.min((38+carUp(c).motor*11+carUp(c).epic*4)*typeBoost,c.speed));
       if(Math.abs(c.speed)>.4)
         c.yaw-=ix*1.55*dt*Math.sign(c.speed)*Math.min(1,Math.abs(c.speed)/9);
       if(c.type==="helicoptero"||c.type==="avion"||c.type==="jet"){
-        if(keys[" "]||btnBrake)c.y=Math.min(46,(c.y||0)+13*dt);
-        if(keys["shift"])c.y=Math.max(0,(c.y||0)-13*dt);
+        c.y=c.y||0;
+        if(c.type==="helicoptero"){
+          if(keys[" "]||btnBrake)c.y=Math.min(52,c.y+16*dt);
+          if(keys["shift"])c.y=Math.max(0,c.y-16*dt);
+        }else{
+          // Avion y jet: despegan solos al acelerar
+          var lift=c.type==="jet"?26:34;
+          if(c.speed>lift)c.y=Math.min(70,c.y+(c.speed-lift)*.55*dt+7*dt);
+          if(keys[" "]||btnBrake)c.y=Math.min(80,c.y+20*dt);
+          if(keys["shift"]||accel<0)c.y=Math.max(0,c.y-17*dt);
+          if(c.speed<lift*.55)c.y=Math.max(0,c.y-11*dt);
+          c.mesh.rotation.x=c.y>1?-.16:0;
+          c.mesh.rotation.z=-ix*.5;
+        }
         if(c.mesh.userData.rotor)c.mesh.userData.rotor.rotation.y+=dt*30;
       }
       if(c.type==="moto")c.mesh.rotation.z=-ix*.42*Math.min(1,Math.abs(c.speed)/16);
@@ -2695,21 +2707,21 @@ function frame(now){
     if(cullTimer<=0){
       cullTimer=.6;
       peds.forEach(function(pd){
-        pd.mesh.visible=Math.hypot(pd.x-player.x,pd.z-player.z)<150;
+        pd.mesh.visible=Math.hypot(pd.x-player.x,pd.z-player.z)<105;
       });
       animals.forEach(function(a){
-        a.mesh.visible=Math.hypot(a.x-player.x,a.z-player.z)<130;
+        a.mesh.visible=Math.hypot(a.x-player.x,a.z-player.z)<90;
       });
       cars.forEach(function(c){
         if(c===inCar||c.police){c.mesh.visible=true;return}
-        c.mesh.visible=Math.hypot(c.x-player.x,c.z-player.z)<190;
+        c.mesh.visible=Math.hypot(c.x-player.x,c.z-player.z)<145;
       });
     }
     // Optimización: calidad automática por FPS
     fpsFrames++;fpsTime+=dt;
-    if(fpsTime>=3){
+    if(fpsTime>=2){
       var fps=fpsFrames/fpsTime;fpsFrames=0;fpsTime=0;
-      if(fps<24&&autoLevel<3){
+      if(fps<29&&autoLevel<3){
         autoLevel++;
         renderer.setPixelRatio(Math.max(.55,renderer.getPixelRatio()*.78));
         if(autoLevel>=2){sun.shadow.mapSize.set(512,512);
