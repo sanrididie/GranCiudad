@@ -1172,6 +1172,87 @@ function extraVehicle(type,x,z,yaw,color){
   return v;
 }
 extraVehicle("avion",58,CITY/2+52,Math.PI/2);
+extraVehicle("avion",18,CITY/2+66,Math.PI/2);
+extraVehicle("avion",-26,CITY/2+52,Math.PI/2);
+// ===== Jets de combate =====
+function makeJet(x,z,yaw,color){
+  var g=new THREE.Group();
+  var mat=new THREE.MeshStandardMaterial({color:color,roughness:.32,metalness:.65});
+  var body=new THREE.Mesh(new THREE.CylinderGeometry(.85,1.15,11,14),mat);
+  body.rotation.x=Math.PI/2;body.position.y=1.7;body.castShadow=true;g.add(body);
+  var nose=new THREE.Mesh(new THREE.ConeGeometry(.85,3.6,14),mat);
+  nose.rotation.x=Math.PI/2;nose.position.set(0,1.7,7.2);g.add(nose);
+  var canopy=new THREE.Mesh(new THREE.SphereGeometry(.78,14,10),
+    new THREE.MeshStandardMaterial({color:0x1a3a5c,roughness:.12,metalness:.8}));
+  canopy.scale.set(1,.72,1.9);canopy.position.set(0,2.35,3.2);g.add(canopy);
+  var wings=new THREE.Mesh(new THREE.BoxGeometry(10.5,.18,2.7),mat);
+  wings.position.set(0,1.55,-.7);wings.rotation.y=.32;wings.castShadow=true;g.add(wings);
+  var tail=new THREE.Mesh(new THREE.BoxGeometry(.2,2.7,2.3),mat);
+  tail.position.set(0,3,-4.9);g.add(tail);
+  var tailWing=new THREE.Mesh(new THREE.BoxGeometry(4.6,.16,1.6),mat);
+  tailWing.position.set(0,1.9,-5);g.add(tailWing);
+  [-3.6,3.6].forEach(function(off){
+    var missile=new THREE.Mesh(new THREE.CylinderGeometry(.22,.22,2.7,10),
+      new THREE.MeshStandardMaterial({color:0xe8ecf0,roughness:.4,metalness:.5}));
+    missile.rotation.x=Math.PI/2;missile.position.set(off,1.05,-.5);g.add(missile);
+    var tip=new THREE.Mesh(new THREE.ConeGeometry(.22,.7,10),
+      new THREE.MeshBasicMaterial({color:0xd23b3b}));
+    tip.rotation.x=Math.PI/2;tip.position.set(off,1.05,1.2);g.add(tip);
+  });
+  var burner=new THREE.Mesh(new THREE.CylinderGeometry(.62,.8,1.1,12),
+    new THREE.MeshBasicMaterial({color:0xff8c42}));
+  burner.rotation.x=Math.PI/2;burner.position.set(0,1.7,-5.8);g.add(burner);
+  g.position.set(x,0,z);g.rotation.y=yaw;scene.add(g);
+  var jet={mesh:g,x:x,z:z,y:0,yaw:yaw,speed:0,type:"jet",damage:0,
+    fuel:100,missileCool:0};
+  cars.push(jet);
+  return jet;
+}
+makeJet(92,CITY/2+58,Math.PI/2,0x4a5a6a);
+makeJet(92,CITY/2+76,Math.PI/2,0x2e4a3a);
+makeJet(-70,CITY/2+70,Math.PI/2,0x6a4a2e);
+signText("🛩️ JETS DE COMBATE",92,12,CITY/2+66,40);
+var missiles=[],explosions=[];
+function fireMissile(jet){
+  if(jet.missileCool>0)return;
+  jet.missileCool=.45;
+  var dirX=Math.sin(jet.yaw),dirZ=Math.cos(jet.yaw);
+  var holder=new THREE.Group();
+  var m=new THREE.Mesh(new THREE.CylinderGeometry(.2,.2,2.4,10),
+    new THREE.MeshBasicMaterial({color:0xf2f2f2}));
+  m.rotation.x=Math.PI/2;holder.add(m);
+  var flame=new THREE.Mesh(new THREE.ConeGeometry(.34,1.5,10),
+    new THREE.MeshBasicMaterial({color:0xff8c42}));
+  flame.rotation.x=-Math.PI/2;flame.position.z=-1.9;holder.add(flame);
+  holder.position.set(jet.x+dirX*6,(jet.y||0)+1.4,jet.z+dirZ*6);
+  holder.rotation.y=jet.yaw;
+  scene.add(holder);
+  missiles.push({mesh:holder,x:holder.position.x,y:holder.position.y,
+    z:holder.position.z,vx:dirX*95,vy:-7,vz:dirZ*95,life:4});
+  noiseHit(.5,.5,900,"bandpass");
+  toast("🚀 ¡Misil disparado!");
+}
+function explodeAt(x,y,z){
+  SFX.explosion();
+  var flash=new THREE.Mesh(new THREE.SphereGeometry(4.6,16,12),
+    new THREE.MeshBasicMaterial({color:0xffa53a,transparent:true,opacity:.9}));
+  flash.position.set(x,Math.max(2,y),z);scene.add(flash);
+  explosions.push({mesh:flash,life:.55});
+  cars.forEach(function(c){
+    if(c===inCar)return;
+    if(Math.hypot(c.x-x,c.z-z)<13){
+      c.damage=Math.min(100,(c.damage||0)+70);
+      applyDamageVisual(c);
+      if(c.police)addWanted(2,"¡Destruiste una patrulla!");
+    }
+  });
+  peds.forEach(function(pd){
+    if(Math.hypot(pd.x-x,pd.z-z)<10)pd.down=7;
+  });
+  gang.forEach(function(gd){
+    if(Math.hypot(gd.x-x,gd.z-z)<10)gd.down=7;
+  });
+}
 extraVehicle("bici",11,17,.5);
 extraVehicle("ambulancia",-30,88,0,0xffffff);
 extraVehicle("bomberos",66,-88,Math.PI,0xd23b3b);
@@ -1695,6 +1776,7 @@ $("btnWeapon").addEventListener("click",function(){
 });
 var shootCool=0;
 function shoot(){
+  if(inCar&&inCar.type==="jet"){fireMissile(inCar);return}
   if(!playing)return;
   if(inCar){SFX.horn();toast("📯 ¡Piiip!");return}
   if(shootCool>0)return;
@@ -2058,7 +2140,7 @@ function frame(now){
       var accel=-iy;
       var typeBoost=c.type==="moto"?1.5:c.type==="deportivo"?1.65:
         c.type==="tanque"?.45:c.type==="camion"?.62:c.type==="lancha"?.8:
-        c.type==="avion"?2.3:c.type==="bici"?.42:1;
+        c.type==="avion"?2.3:c.type==="jet"?3.6:c.type==="bici"?.42:1;
       if(keys["w"])accel=1;
       if(keys["s"])accel=-.7;
       c.speed+=accel*(17+carUp(c).motor*6)*typeBoost*
@@ -2068,7 +2150,7 @@ function frame(now){
       c.speed=Math.max(-14,Math.min((38+carUp(c).motor*11+carUp(c).epic*4)*typeBoost,c.speed));
       if(Math.abs(c.speed)>.4)
         c.yaw-=ix*1.55*dt*Math.sign(c.speed)*Math.min(1,Math.abs(c.speed)/9);
-      if(c.type==="helicoptero"||c.type==="avion"){
+      if(c.type==="helicoptero"||c.type==="avion"||c.type==="jet"){
         if(keys[" "]||btnBrake)c.y=Math.min(46,(c.y||0)+13*dt);
         if(keys["shift"])c.y=Math.max(0,(c.y||0)-13*dt);
         if(c.mesh.userData.rotor)c.mesh.userData.rotor.rotation.y+=dt*30;
@@ -2076,7 +2158,7 @@ function frame(now){
       if(c.type==="moto")c.mesh.rotation.z=-ix*.42*Math.min(1,Math.abs(c.speed)/16);
       var nx=c.x+Math.sin(c.yaw)*c.speed*dt;
       var nz=c.z+Math.cos(c.yaw)*c.speed*dt;
-      var hit=((c.type==="helicoptero"||c.type==="avion")&&(c.y||0)>9)?null:collide(nx,nz,1.5);
+      var hit=((c.type==="helicoptero"||c.type==="avion"||c.type==="jet")&&(c.y||0)>9)?null:collide(nx,nz,1.5);
       if(c.type==="lancha"&&nx>-CITY/2-58){
         toast("🚤 La lancha solo va en el agua");
         c.speed*=.4;nx=c.x;nz=c.z;
@@ -2635,6 +2717,38 @@ function frame(now){
         if(autoLevel>=3)renderer.shadowMap.enabled=false;
       }
     }
+    missiles=missiles.filter(function(m){
+      m.life-=dt;
+      m.x+=m.vx*dt;m.y+=m.vy*dt;m.z+=m.vz*dt;
+      m.vy-=13*dt;
+      m.mesh.position.set(m.x,m.y,m.z);
+      if(Math.random()<.85){
+        var puff=new THREE.Mesh(new THREE.SphereGeometry(.55,8,6),
+          new THREE.MeshBasicMaterial({color:0xdddddd,transparent:true,opacity:.55}));
+        puff.position.set(m.x,m.y,m.z);scene.add(puff);
+        explosions.push({mesh:puff,life:.7});
+      }
+      var hitGround=m.y<=1;
+      var hitCar=cars.some(function(c){
+        return c!==inCar&&Math.hypot(c.x-m.x,c.z-m.z)<4&&m.y<7;
+      });
+      if(hitGround||hitCar||m.life<=0){
+        explodeAt(m.x,m.y,m.z);
+        scene.remove(m.mesh);
+        return false;
+      }
+      return true;
+    });
+    explosions=explosions.filter(function(ex){
+      ex.life-=dt;
+      ex.mesh.scale.multiplyScalar(1+dt*3.2);
+      if(ex.mesh.material.transparent)
+        ex.mesh.material.opacity=Math.max(0,ex.life*1.4);
+      if(ex.life<=0){scene.remove(ex.mesh);return false}
+      return true;
+    });
+    if(inCar&&inCar.type==="jet")
+      inCar.missileCool=Math.max(0,(inCar.missileCool||0)-dt);
     updateAudio(dt);
     drawMinimap();
     // GPS en minimapa + multijugador
