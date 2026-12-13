@@ -2138,6 +2138,8 @@ function frame(now){
     if(inCar){
       var c=inCar;
       var accel=-iy;
+      if((c.type==="avion"||c.type==="jet")&&(c.y||0)>.5)
+        accel=.55; // crucero automatico en el aire
       var typeBoost=c.type==="moto"?1.5:c.type==="deportivo"?1.65:
         c.type==="tanque"?.45:c.type==="camion"?.62:c.type==="lancha"?.8:
         c.type==="avion"?2.3:c.type==="jet"?3.6:c.type==="bici"?.42:1;
@@ -2160,9 +2162,13 @@ function frame(now){
           var lift=c.type==="jet"?26:34;
           if(c.speed>lift)c.y=Math.min(70,c.y+(c.speed-lift)*.55*dt+7*dt);
           if(keys[" "]||btnBrake)c.y=Math.min(80,c.y+20*dt);
-          if(keys["shift"]||accel<0)c.y=Math.max(0,c.y-17*dt);
-          if(c.speed<lift*.55)c.y=Math.max(0,c.y-11*dt);
-          c.mesh.rotation.x=c.y>1?-.16:0;
+          if(keys["shift"])c.y=Math.max(0,c.y-17*dt);
+          // Joystick hacia atras (abajo) SUBE, hacia adelante (arriba) BAJA
+          if(c.y>.5||c.speed>lift)
+            c.y=Math.max(0,Math.min(85,c.y+iy*30*dt));
+          if(c.speed<lift*.55&&Math.abs(iy)<.25)
+            c.y=Math.max(0,c.y-11*dt);
+          c.mesh.rotation.x=c.y>1?-.16-iy*.4:0;
           c.mesh.rotation.z=-ix*.5;
         }
         if(c.mesh.userData.rotor)c.mesh.userData.rotor.rotation.y+=dt*30;
