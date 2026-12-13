@@ -35,11 +35,14 @@ canvas{display:block}
 .abtn:active{background:rgba(255,216,74,.55)}
 #healthWrap{position:absolute;left:16px;bottom:166px;width:150px;height:14px;background:rgba(0,0,0,.55);border:2px solid rgba(255,255,255,.6);border-radius:8px;overflow:hidden}
 #health{height:100%;width:100%;background:linear-gradient(90deg,#e33,#f66)}
+.gbtn{display:block;width:100%;margin:9px 0;padding:15px;border:none;border-radius:12px;background:linear-gradient(180deg,#62c93e,#3f9e24);color:#fff;font-weight:900;font-size:16px;cursor:pointer}
+.gbtn:active{transform:scale(.98)}
+#vignette{position:fixed;inset:0;pointer-events:none;z-index:5;background:radial-gradient(ellipse at center,transparent 58%,rgba(10,10,30,.38) 100%)}
 @media(min-width:900px){#joy,.btns{opacity:.55}}
 </style>
 </head>
 <body>
-<div id="game"></div>
+<div id="game"></div><div id="vignette"></div>
 <div id="menu">
   <h1>GRAN CIUDAD<br><span>LOS SANTOS</span></h1>
   <div class="creator">👑 Creador: Santiago</div>
@@ -58,9 +61,18 @@ canvas{display:block}
   <div id="healthWrap"><div id="health"></div></div>
   <div id="speed">0 <small>km/h</small></div>
   <div id="toast"></div>
+  <div id="garagePanel" style="display:none;position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);background:rgba(10,14,20,.92);border:2px solid #ffd84a;border-radius:18px;padding:20px;width:min(92vw,380px);pointer-events:auto;text-align:center">
+    <div style="font-size:26px;font-weight:900">🔧 GARAGE DE SANTIAGO</div>
+    <div id="garageInfo" style="margin:8px 0 14px;color:#ffd84a;font-weight:700"></div>
+    <button class="gbtn" id="upMotor">🏎️ Motor más veloz</button>
+    <button class="gbtn" id="upArmor">🛡️ Blindaje resistente</button>
+    <button class="gbtn" id="upEpic">✨ ÉPICO: neón + alerón dorado</button>
+    <button class="gbtn" id="garageClose" style="background:#3a3f47">✅ Listo, a manejar</button>
+  </div>
   <div id="joy"><div id="stick"></div></div>
   <div class="btns">
     <button class="abtn" id="btnAction">🚗<br>ENTRAR</button>
+    <button class="abtn" id="btnShoot">🔫<br>DISPARAR</button>
     <button class="abtn" id="btnJump">⬆️<br>SALTAR</button>
   </div>
 </div>
@@ -321,6 +333,95 @@ var towerTop=new THREE.Mesh(new THREE.CylinderGeometry(4.4,4.4,3,10),
 towerTop.position.set(72,20.5,CITY/2+78);scene.add(towerTop);
 signText("AEROPUERTO",72,13,CITY/2+72,34);
 
+// Garage de Santiago (este de la ciudad)
+var GARAGE={x:CITY/2-8,z:-34};
+var garageBase=new THREE.Mesh(new THREE.BoxGeometry(26,9,20),
+  new THREE.MeshLambertMaterial({color:0x3c4652}));
+garageBase.position.set(GARAGE.x+16,4.5,GARAGE.z);garageBase.castShadow=true;
+scene.add(garageBase);
+colliders.push({x:GARAGE.x+16,z:GARAGE.z,hw:13,hd:10});
+var garageDoor=new THREE.Mesh(new THREE.BoxGeometry(1,6.4,11),
+  new THREE.MeshLambertMaterial({color:0xffd84a}));
+garageDoor.position.set(GARAGE.x+2.6,3.2,GARAGE.z);scene.add(garageDoor);
+var garageZone=new THREE.Mesh(new THREE.CylinderGeometry(6,6,.3,24),
+  new THREE.MeshBasicMaterial({color:0x2ee66b,transparent:true,opacity:.45}));
+garageZone.position.set(GARAGE.x-.5,.16,GARAGE.z);scene.add(garageZone);
+signText("🔧 GARAGE",GARAGE.x+2,11.5,GARAGE.z,34);
+// Pasto: parques con tufts
+var grassMat=new THREE.MeshLambertMaterial({color:0x3f9e3a});
+var grassMat2=new THREE.MeshLambertMaterial({color:0x57b84a});
+for(var gt=0;gt<420;gt++){
+  var tuft=new THREE.Mesh(new THREE.ConeGeometry(.32,1,5),
+    Math.random()<.5?grassMat:grassMat2);
+  var gx=(Math.random()-.5)*(CITY+70),gz=(Math.random()-.5)*(CITY+70);
+  tuft.position.set(gx,.5,gz);scene.add(tuft);
+}
+for(var park=0;park<7;park++){
+  var px2=(Math.random()-.5)*(CITY-50),pz2=(Math.random()-.5)*(CITY-50);
+  var lawn=new THREE.Mesh(new THREE.CircleGeometry(9+Math.random()*7,20),
+    new THREE.MeshLambertMaterial({color:0x4da344}));
+  lawn.rotation.x=-Math.PI/2;lawn.position.set(px2,.045,pz2);
+  lawn.receiveShadow=true;scene.add(lawn);
+}
+// Animales: perros, gatos y pájaros
+var animals=[];
+function makeAnimal(color,size){
+  var g=new THREE.Group();
+  function bx(w,h,d,c,x,y,z){
+    var m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),
+      new THREE.MeshLambertMaterial({color:c}));
+    m.position.set(x,y,z);m.castShadow=true;g.add(m);return m;
+  }
+  bx(.42*size,.42*size,.85*size,color,0,.48*size,0);
+  bx(.36*size,.36*size,.36*size,color,0,.72*size,.55*size);
+  bx(.1*size,.22*size,.1*size,color,-.12*size,.98*size,.5*size);
+  bx(.1*size,.22*size,.1*size,color,.12*size,.98*size,.5*size);
+  var tail=bx(.1*size,.1*size,.5*size,color,0,.66*size,-.6*size);
+  tail.rotation.x=-.7;
+  [[-.15,.3],[.15,.3],[-.15,-.3],[.15,-.3]].forEach(function(l){
+    bx(.13*size,.4*size,.13*size,color,l[0]*size,.2*size,l[1]*size);
+  });
+  return g;
+}
+for(var an=0;an<14;an++){
+  var isDog=an<9;
+  var am=makeAnimal(isDog?[0xb5834d,0x8a5a3b,0xd8d8d8,0x333333][an%4]
+    :[0xe08a2e,0x555555,0xeeeeee][an%3],isDog?1:.62);
+  var ax=(Math.random()-.5)*(CITY-40),az=(Math.random()-.5)*(CITY-40);
+  am.position.set(ax,0,az);scene.add(am);
+  animals.push({mesh:am,x:ax,z:az,yaw:Math.random()*6.28,phase:Math.random()*9});
+}
+var birds=[];
+for(var bd=0;bd<16;bd++){
+  var bg=new THREE.Group();
+  var bmat=new THREE.MeshBasicMaterial({color:0x2c3e50,side:THREE.DoubleSide});
+  var w1=new THREE.Mesh(new THREE.PlaneGeometry(1.5,.42),bmat);
+  w1.position.x=-.75;bg.add(w1);
+  var w2=new THREE.Mesh(new THREE.PlaneGeometry(1.5,.42),bmat);
+  w2.position.x=.75;bg.add(w2);
+  scene.add(bg);
+  birds.push({mesh:bg,w1:w1,w2:w2,ang:Math.random()*6.28,
+    r:50+Math.random()*130,h:34+Math.random()*30,sp:.05+Math.random()*.06});
+}
+// Cielo degradado tipo shader + sol brillante
+var skyDome=new THREE.Mesh(new THREE.SphereGeometry(520,20,14),
+  new THREE.ShaderMaterial({
+    side:THREE.BackSide,depthWrite:false,fog:false,
+    uniforms:{uDay:{value:1}},
+    vertexShader:"varying vec3 vP;void main(){vP=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0);}",
+    fragmentShader:"varying vec3 vP;uniform float uDay;"+
+      "void main(){float h=normalize(vP).y;"+
+      "vec3 top=mix(vec3(.05,.08,.22),vec3(.18,.48,.86),uDay);"+
+      "vec3 mid=mix(vec3(.25,.16,.34),vec3(.55,.78,.96),uDay);"+
+      "vec3 low=mix(vec3(.85,.42,.30),vec3(.98,.86,.62),uDay);"+
+      "vec3 c=h>.28?mix(mid,top,smoothstep(.28,.85,h)):mix(low,mid,smoothstep(-.05,.28,h));"+
+      "gl_FragColor=vec4(c,1.0);}"
+  }));
+scene.add(skyDome);
+var sunSprite=new THREE.Mesh(new THREE.CircleGeometry(26,24),
+  new THREE.MeshBasicMaterial({color:0xfff3b0,transparent:true,opacity:.95,fog:false}));
+scene.add(sunSprite);
+
 // ---------- Personajes ----------
 function makePerson(shirt,pants,skin){
   var g=new THREE.Group();
@@ -345,8 +446,20 @@ function animateWalk(person,phase,amount){
   u.legL.rotation.x=-s;u.legR.rotation.x=s;
 }
 var player={mesh:makePerson(0x1f8a4c,0x263c82),x:6,z:14,y:0,vy:0,yaw:Math.PI,
-  speed:0,health:100,money:0,walkPhase:0};
+  speed:0,health:100,money:50000,walkPhase:0};
 scene.add(player.mesh);
+var gun=new THREE.Group();
+var gunBody=new THREE.Mesh(new THREE.BoxGeometry(.09,.14,.42),
+  new THREE.MeshLambertMaterial({color:0x22262b}));
+gun.add(gunBody);
+var gunGrip=new THREE.Mesh(new THREE.BoxGeometry(.09,.24,.12),
+  new THREE.MeshLambertMaterial({color:0x3a2c1c}));
+gunGrip.position.set(0,-.15,-.1);gun.add(gunGrip);
+var muzzle=new THREE.Mesh(new THREE.SphereGeometry(.16,8,8),
+  new THREE.MeshBasicMaterial({color:0xffcc33}));
+muzzle.position.set(0,.02,.3);muzzle.visible=false;gun.add(muzzle);
+gun.position.set(.42,1.02,.42);
+player.mesh.add(gun);
 
 // ---------- Carros ----------
 var carColors=[0xd23b3b,0x2e6fd8,0xf2c230,0xeeeeee,0x22262b,0x7a3fd1,0x1fa87a,0xe07b24];
@@ -423,16 +536,21 @@ for(var pi=0;pi<22;pi++){
 }
 
 // ---------- Misión / dinero ----------
-var mission={x:0,z:0,reward:150};
+var mission={x:0,z:0,reward:150,type:"entrega",stage:0};
 var marker=new THREE.Mesh(new THREE.CylinderGeometry(2.4,2.4,7,20,1,true),
   new THREE.MeshBasicMaterial({color:0xffd84a,transparent:true,opacity:.4,side:THREE.DoubleSide}));
 scene.add(marker);
 function newMission(){
+  mission.type=Math.random()<.5?"entrega":"taxi";
+  mission.stage=0;
   mission.x=(Math.random()-.5)*(CITY-50);
   mission.z=(Math.random()-.5)*(CITY-50);
-  mission.reward=100+Math.floor(Math.random()*250);
+  mission.reward=150+Math.floor(Math.random()*350);
   marker.position.set(mission.x,3.5,mission.z);
-  $("mission").textContent="📦 Entrega el paquete · recompensa $"+mission.reward;
+  marker.material.color.set(mission.type==="taxi"?0x2ee66b:0xffd84a);
+  $("mission").textContent=mission.type==="taxi"
+    ?"🚕 Trabajo TAXI: recoge al pasajero (punto verde) · $"+mission.reward
+    :"📦 Trabajo ENTREGA: lleva el paquete (punto amarillo) · $"+mission.reward;
 }
 newMission();
 var pickups=[];
@@ -521,6 +639,49 @@ function nearestCar(){
   });
   return best;
 }
+var garageOpen=false;
+function carUp(c){
+  if(!c.up)c.up={motor:0,armor:0,epic:0};
+  return c.up;
+}
+function refreshGarage(){
+  if(!inCar)return;
+  var up=carUp(inCar);
+  $("garageInfo").textContent="💵 $"+player.money+" · Motor Nv."+up.motor+
+    " · Blindaje Nv."+up.armor+" · Épico Nv."+up.epic;
+  $("upMotor").textContent="🏎️ Motor más veloz Nv."+(up.motor+1)+" — $"+(800*(up.motor+1));
+  $("upArmor").textContent="🛡️ Blindaje resistente Nv."+(up.armor+1)+" — $"+(700*(up.armor+1));
+  $("upEpic").textContent="✨ ÉPICO neón+alerón Nv."+(up.epic+1)+" — $"+(1500*(up.epic+1));
+}
+function buyUpgrade(kind){
+  if(!inCar)return;
+  var up=carUp(inCar);
+  var cost=(kind==="motor"?800:kind==="armor"?700:1500)*(up[kind]+1);
+  if(up[kind]>=3){toast("⭐ Ya está al máximo");return}
+  if(player.money<cost){toast("💵 Te falta dinero");return}
+  player.money-=cost;up[kind]++;
+  if(kind==="epic"){
+    var neon=new THREE.Mesh(new THREE.BoxGeometry(2.3,.14,4.7),
+      new THREE.MeshBasicMaterial({color:[0x00e5ff,0xff2ee6,0xffd84a][up.epic-1]}));
+    neon.position.y=.16;inCar.mesh.add(neon);
+    var spoiler=new THREE.Mesh(new THREE.BoxGeometry(2,.12,.6),
+      new THREE.MeshLambertMaterial({color:0xffd84a}));
+    spoiler.position.set(0,1.32,-2.05);inCar.mesh.add(spoiler);
+    [-.8,.8].forEach(function(off){
+      var post=new THREE.Mesh(new THREE.BoxGeometry(.12,.5,.12),
+        new THREE.MeshLambertMaterial({color:0x22262b}));
+      post.position.set(off,1.05,-2.05);inCar.mesh.add(post);
+    });
+  }
+  toast("🔧 ¡Mejora instalada! Nv."+up[kind]);
+  refreshGarage();
+}
+$("upMotor").onclick=function(){buyUpgrade("motor")};
+$("upArmor").onclick=function(){buyUpgrade("armor")};
+$("upEpic").onclick=function(){buyUpgrade("epic")};
+$("garageClose").onclick=function(){
+  garageOpen=false;$("garagePanel").style.display="none";
+};
 function toggleCar(){
   if(!playing)return;
   if(inCar){
@@ -557,6 +718,52 @@ function moveWithCollision(obj,nx,nz,r){
   obj.x=Math.max(-lim,Math.min(lim,obj.x));
   obj.z=Math.max(-lim,Math.min(lim,obj.z));
 }
+var shootCool=0;
+function shoot(){
+  if(!playing||inCar||shootCool>0)return;
+  shootCool=.32;
+  muzzle.visible=true;
+  setTimeout(function(){muzzle.visible=false},60);
+  try{
+    var ctx=shoot.ctx||(shoot.ctx=new (window.AudioContext||window.webkitAudioContext)());
+    var buf=ctx.createBuffer(1,ctx.sampleRate*.14,ctx.sampleRate);
+    var data=buf.getChannelData(0);
+    for(var i=0;i<data.length;i++)data[i]=(Math.random()*2-1)*(1-i/data.length);
+    var src=ctx.createBufferSource();src.buffer=buf;
+    var f=ctx.createBiquadFilter();f.type="lowpass";f.frequency.value=1800;
+    var g=ctx.createGain();g.gain.value=.5;
+    src.connect(f);f.connect(g);g.connect(ctx.destination);src.start();
+  }catch(e){}
+  var dx=Math.sin(player.yaw),dz=Math.cos(player.yaw);
+  var best=null,bestD=42;
+  peds.forEach(function(pd){
+    if(pd.down>0)return;
+    var vx=pd.x-player.x,vz=pd.z-player.z;
+    var along=vx*dx+vz*dz;
+    if(along<1||along>bestD)return;
+    var perp=Math.abs(vx*dz-vz*dx);
+    if(perp<1.1){best={type:"ped",obj:pd};bestD=along}
+  });
+  cars.forEach(function(c){
+    var vx=c.x-player.x,vz=c.z-player.z;
+    var along=vx*dx+vz*dz;
+    if(along<1||along>bestD)return;
+    var perp=Math.abs(vx*dz-vz*dx);
+    if(perp<1.9){best={type:"car",obj:c};bestD=along}
+  });
+  if(best&&best.type==="ped"){
+    best.obj.down=7;addWanted(2,"¡Disparaste a alguien!");
+    player.money+=120;toast("🔫 +$120");
+  }else if(best&&best.type==="car"){
+    addWanted(1,"¡Disparaste a un carro!");
+    toast("🔫 ¡Pum! Le diste al carro");
+    if(best.obj.traffic)best.obj.speed+=7;
+  }
+}
+$("btnShoot").addEventListener("click",shoot);
+addEventListener("keydown",function(e){
+  if(e.key.toLowerCase()==="f")shoot();
+});
 $("playBtn").onclick=function(){
   $("menu").style.display="none";
   $("hud").style.display="block";
@@ -607,6 +814,14 @@ function frame(now){
     var dayF=Math.max(.18,Math.min(1,Math.sin((clockT-6)/12*Math.PI)*1.3));
     sun.intensity=1.15*dayF;
     scene.background.setHSL(.58,.55,.32+.42*dayF);
+    skyDome.material.uniforms.uDay.value=dayF;
+    skyDome.position.set(player.x,0,player.z);
+    var sunAng=(clockT-6)/12*Math.PI;
+    sunSprite.position.set(player.x+Math.cos(sunAng)*430,
+      Math.max(-30,Math.sin(sunAng)*330),player.z-260);
+    sunSprite.lookAt(camera.position);
+    sunSprite.material.opacity=.25+.7*dayF;
+    ocean.material.color.setHSL(.55,.72,.2+.2*dayF);
     // Entrada
     var ix=joy.x,iy=joy.y;
     if(keys["w"]||keys["arrowup"])iy=-1;
@@ -618,17 +833,17 @@ function frame(now){
       var accel=-iy;
       if(keys["w"])accel=1;
       if(keys["s"])accel=-.7;
-      c.speed+=accel*17*dt;
+      c.speed+=accel*(17+carUp(c).motor*6)*dt;
       if(btnBrake||keys[" "])c.speed-=Math.sign(c.speed)*Math.min(Math.abs(c.speed),34*dt);
       c.speed-=c.speed*.55*dt;
-      c.speed=Math.max(-13,Math.min(38,c.speed));
+      c.speed=Math.max(-14,Math.min(38+carUp(c).motor*11+carUp(c).epic*4,c.speed));
       if(Math.abs(c.speed)>.4)
         c.yaw-=ix*1.55*dt*Math.sign(c.speed)*Math.min(1,Math.abs(c.speed)/9);
       var nx=c.x+Math.sin(c.yaw)*c.speed*dt;
       var nz=c.z+Math.cos(c.yaw)*c.speed*dt;
       var hit=collide(nx,nz,1.5);
       if(hit){
-        if(Math.abs(c.speed)>11){addWanted(1,"¡Chocaste un edificio!");player.health-=6}
+        if(Math.abs(c.speed)>11){addWanted(1,"¡Chocaste un edificio!");player.health-=Math.max(0,6-carUp(c).armor*2)}
         c.speed*=-.25;
       }else{c.x=nx;c.z=nz}
       var lim=CITY/2+86;
@@ -651,7 +866,7 @@ function frame(now){
       var run=keys["shift"]||Math.hypot(ix,iy)>.92;
       var spd=run?9.2:5.4;
       if(moving){
-        var ang=Math.atan2(ix,-iy)+camYaw+Math.PI;
+        var ang=Math.atan2(-ix,-iy)+camYaw+Math.PI;
         player.yaw=ang;
         moveWithCollision(player,
           player.x+Math.sin(ang)*spd*dt,
@@ -665,11 +880,77 @@ function frame(now){
       player.mesh.position.set(player.x,player.y,player.z);
       player.mesh.rotation.y=player.yaw;
     }
+    // Colisiones con carros y NPCs
+    if(!inCar){
+      cars.forEach(function(c){
+        var dx=player.x-c.x,dz=player.z-c.z,d=Math.hypot(dx,dz);
+        if(d<2.3&&d>0.01){
+          player.x=c.x+dx/d*2.3;player.z=c.z+dz/d*2.3;
+          if(c.traffic&&Math.abs(c.speed)>7){
+            player.health-=14;toast("💥 ¡Te atropelló un carro!");
+            player.x+=dx/d*4;player.z+=dz/d*4;
+          }
+        }
+      });
+      peds.forEach(function(pd){
+        if(pd.down>0)return;
+        var dx=player.x-pd.x,dz=player.z-pd.z,d=Math.hypot(dx,dz);
+        if(d<1&&d>0.01){pd.x-=dx/d*.5;pd.z-=dz/d*.5}
+      });
+    }else{
+      cars.forEach(function(o){
+        if(o===inCar)return;
+        var dx=o.x-inCar.x,dz=o.z-inCar.z,d=Math.hypot(dx,dz);
+        if(d<3.6&&d>0.01){
+          var push=(3.6-d);
+          if(!o.traffic&&!o.police){o.x+=dx/d*push;o.z+=dz/d*push;
+            o.mesh.position.set(o.x,0,o.z)}
+          inCar.x-=dx/d*push*.55;inCar.z-=dz/d*push*.55;
+          inCar.mesh.position.set(inCar.x,0,inCar.z);
+        }
+      });
+    }
+    // Abrir garage al entrar en la zona manejando
+    if(inCar&&!garageOpen&&Math.abs(inCar.speed)<4&&
+       Math.hypot(inCar.x-(GARAGE.x-.5),inCar.z-GARAGE.z)<6){
+      garageOpen=true;$("garagePanel").style.display="block";
+      refreshGarage();toast("🔧 ¡Bienvenido a tu garage!");
+    }
+    if(garageOpen&&(!inCar||Math.hypot(inCar.x-(GARAGE.x-.5),inCar.z-GARAGE.z)>9)){
+      garageOpen=false;$("garagePanel").style.display="none";
+    }
+    shootCool=Math.max(0,shootCool-dt);
+    // Animales y pájaros
+    animals.forEach(function(a){
+      if(Math.random()<dt*.25)a.yaw+=(Math.random()-.5)*1.8;
+      var flee=Math.hypot(player.x-a.x,player.z-a.z)<6&&inCar;
+      var asp=flee?5.5:1.5;
+      moveWithCollision(a,a.x+Math.sin(a.yaw)*asp*dt,
+        a.z+Math.cos(a.yaw)*asp*dt,.4);
+      a.phase+=dt*(flee?14:8);
+      a.mesh.position.set(a.x,Math.abs(Math.sin(a.phase))*.09,a.z);
+      a.mesh.rotation.y=a.yaw;
+    });
+    birds.forEach(function(b){
+      b.ang+=b.sp*dt;
+      b.mesh.position.set(player.x+Math.cos(b.ang)*b.r,
+        b.h+Math.sin(elapsed+b.r)*2,player.z+Math.sin(b.ang)*b.r);
+      b.mesh.rotation.y=-b.ang;
+      var flap=Math.sin(elapsed*9+b.r)*.65;
+      b.w1.rotation.z=flap;b.w2.rotation.z=-flap;
+    });
     // Tráfico
     cars.forEach(function(c){
       c.hitCool=Math.max(0,c.hitCool-dt);
       if(!c.traffic)return;
-      c.pos+=c.dir*c.speed*dt;
+      var blocked=false;
+      var aheadX=c.axis==="z"?c.x:c.x+c.dir*8;
+      var aheadZ=c.axis==="z"?c.z+c.dir*8:c.z;
+      if(Math.hypot(player.x-aheadX,player.z-aheadZ)<5)blocked=true;
+      cars.forEach(function(o){
+        if(o!==c&&Math.hypot(o.x-aheadX,o.z-aheadZ)<4.4)blocked=true;
+      });
+      if(!blocked)c.pos+=c.dir*c.speed*dt;
       if(c.pos>CITY/2+16)c.pos=-CITY/2-16;
       if(c.pos<-CITY/2-16)c.pos=CITY/2+16;
       if(c.axis==="z"){c.x=c.lane;c.z=c.pos;c.yaw=c.dir>0?0:Math.PI}
@@ -752,10 +1033,24 @@ function frame(now){
       if(ch.userData.ang!==undefined)ch.rotation.z=-ferris.rotation.z;
     });
     ocean.position.y=.06+Math.sin(elapsed*.8)*.08;
-    if(Math.hypot(player.x-mission.x,player.z-mission.z)<3.4){
-      player.money+=mission.reward;
-      toast("📦 ¡Entrega completa! +$"+mission.reward);
-      newMission();
+    if(Math.hypot(player.x-mission.x,player.z-mission.z)<3.6){
+      if(mission.type==="taxi"&&mission.stage===0){
+        if(!inCar){toast("🚕 Necesitas un carro para el taxi")}
+        else{
+          mission.stage=1;
+          mission.x=(Math.random()-.5)*(CITY-50);
+          mission.z=(Math.random()-.5)*(CITY-50);
+          marker.position.set(mission.x,3.5,mission.z);
+          marker.material.color.set(0xffd84a);
+          $("mission").textContent="🚕 Lleva al pasajero al punto amarillo · $"+mission.reward;
+          toast("🚕 Pasajero a bordo. ¡A manejar!");
+        }
+      }else{
+        player.money+=mission.reward;
+        toast((mission.type==="taxi"?"🚕 ¡Viaje completo!":"📦 ¡Entrega completa!")+
+          " +$"+mission.reward);
+        newMission();
+      }
     }
     pickups.forEach(function(pm){
       pm.rotation.y+=dt*2.4;
